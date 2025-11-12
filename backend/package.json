@@ -1,0 +1,15 @@
+{
+  "name": "voice-to-text-backend",
+  "version": "1.0.0",
+  "description": "Backend API for voice to text converter",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "mongodb": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

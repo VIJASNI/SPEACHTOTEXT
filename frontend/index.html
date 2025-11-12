@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speech to Text Converter with Database</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(to right, #4a00e0, #8e2de2);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            color: #4a00e0;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(to right, #4a00e0, #8e2de2);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .status {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            color: #555;
+            min-height: 28px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 10px;
+        }
+
+        .visualizer {
+            width: 100%;
+            height: 150px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .visualizer canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .transcript-container {
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+        }
+
+        .transcript {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .transcript.highlight {
+            background-color: #fffacd;
+            padding: 5px;
+            border-radius: 5px;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn.copy {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+        .action-btn.clear {
+            background-color: #ffc107;
+            color: #212529;
+        }
+
+        .action-btn.save {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .action-btn.export {
+            background-color: #6f42c1;
+            color: white;
+        }
+
+        .action-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .language-selector {
+            margin-bottom: 20px;
+        }
+
+        .language-selector select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+            font-size: 1rem;
+            background-color: white;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .data-table th, .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .data-table th {
+            background-color: #4a00e0;
+            color: white;
+            font-weight: 600;
+        }
+
+        .data-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        .data-table tr:hover {
+            background-color: #e9ecef;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            color: #4a00e0;
+        }
+
+        .close {
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6c757d;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab.active {
+            border-bottom: 3px solid #4a00e0;
+            color: #4a00e0;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Speech to Text Converter</h1>
+            <p>Convert speech to text and save to database with Excel export</p>
+        </div>
+        
+        <div class="content">
+            <div class="panel">
+                <h2>Speech Recognition</h2>
+                
+                <div class="language-selector">
+                    <select id="languageSelect">
+                        <option value="en-US">English (US)</option>
+                        <option value="en-GB">English (UK)</option>
+                        <option value="es-ES">Spanish</option>
+                        <option value="fr-FR">French</option>
+                        <option value="de-DE">German</option>
+                        <option value="it-IT">Italian</option>
+                    </select>
+                </div>
+                
+                <div class="controls">
+                    <button id="startBtn" class="btn btn-primary">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 14C13.66 14 15 12.66 15 11V5C15 3.34 13.66 2 12 2C10.34 2 9 3.34 9 5V11C9 12.66 10.34 14 12 14Z" fill="white"/>
+                            <path d="M17 11C17 14.31 14.31 17 11 17C7.69 17 5 14.31 5 11" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M19 11C19 15.42 15.42 19 11 19C6.58 19 3 15.42 3 11" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M12 19V22" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                        Start Listening
+                    </button>
+                    <button id="stopBtn" class="btn btn-secondary" disabled>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="6" y="6" width="12" height="12" rx="1" fill="white"/>
+                        </svg>
+                        Stop Listening
+                    </button>
+                </div>
+                
+                <div class="status" id="status">
+                    Click "Start Listening" to begin
+                </div>
+                
+                <div class="visualizer">
+                    <canvas id="visualizer"></canvas>
+                </div>
+                
+                <div class="transcript-container">
+                    <div class="transcript" id="transcript">
+                        Your transcribed text will appear here...
+                    </div>
+                </div>
+                
+                <div class="actions">
+                    <button id="copyBtn" class="action-btn copy">Copy Text</button>
+                    <button id="clearBtn" class="action-btn clear">Clear Text</button>
+                    <button id="saveBtn" class="action-btn save">Save to DB</button>
+                    <button id="exportBtn" class="action-btn export">Export Excel</button>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <h2>Saved Transcripts</h2>
+                
+                <div class="tabs">
+                    <div class="tab active" data-tab="local">Local Storage</div>
+                    <div class="tab" data-tab="database">Database</div>
+                </div>
+                
+                <div class="tab-content active" id="local-tab">
+                    <table class="data-table" id="localTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Transcript</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="localTableBody">
+                            <!-- Local storage data will be loaded here -->
+                        </tbody>
+                    </table>
+                    <button id="clearLocalBtn" class="btn btn-danger" style="margin-top: 15px; width: 100%;">Clear Local Storage</button>
+                </div>
+                
+                <div class="tab-content" id="database-tab">
+                    <table class="data-table" id="dbTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Transcript</th>
+                                <th>Language</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dbTableBody">
+                            <!-- Database data will be loaded here -->
+                        </tbody>
+                    </table>
+                    <button id="refreshDbBtn" class="btn btn-primary" style="margin-top: 15px; width: 100%;">Refresh Database</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Speech to Text Converter &copy; 2023 | Powered by Web Speech API</p>
+        </div>
+    </div>
+
+    <!-- Save to Database Modal -->
+    <div class="modal" id="saveModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Save Transcript to Database</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="transcriptTitle">Title (Optional)</label>
+                <input type="text" id="transcriptTitle" placeholder="Enter a title for this transcript">
+            </div>
+            <div class="form-group">
+                <label for="transcriptText">Transcript</label>
+                <textarea id="transcriptText" rows="5" readonly></textarea>
+            </div>
+            <button id="confirmSaveBtn" class="btn btn-success" style="width: 100%;">Save to Database</button>
+        </div>
+    </div>
+
+    <script src="transcript.js"></script>
+</body>
+</html>
